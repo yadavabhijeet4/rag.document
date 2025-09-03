@@ -23,14 +23,18 @@ builder.Services.AddScoped<SlackApi>();
 
 var azureOpenAi = new AzureOpenAIClient(
     new Uri(builder.Configuration["AzureOpenAI:Endpoint"] ?? throw new InvalidOperationException("Missing configuration: AzureOpenAi:Endpoint. See the README for details.")),
-    new ApiKeyCredential(""));
-var chatClient = azureOpenAi.GetChatClient("gpt-4o-mini").AsIChatClient();
-var embeddingGenerator = azureOpenAi.GetEmbeddingClient("text-embedding-3-small").AsIEmbeddingGenerator();
+    new ApiKeyCredential(builder.Configuration["AzureOpenAI:ApiKey"]));
+var chatClient = azureOpenAi.GetChatClient(builder.Configuration["AzureOpenAI:ChatDeploymentModel"]).AsIChatClient();
+var embeddingGenerator = azureOpenAi.GetEmbeddingClient(builder.Configuration["AzureOpenAI:EmbeddingDeploymentModel"]).AsIEmbeddingGenerator();
 
-var vectorStorePath = Path.Combine(AppContext.BaseDirectory, "vector-store1.db");
-var vectorStoreConnectionString = $"Data Source={vectorStorePath}";
-builder.Services.AddSqliteCollection<string, IngestedChunk>("data-chatapp1-chunks", vectorStoreConnectionString);
-builder.Services.AddSqliteCollection<string, IngestedDocument>("data-chatapp1-documents", vectorStoreConnectionString);
+var sqlServerConnectionString = builder.Configuration["ConnectionStrings:SqlServer"]
+    ?? throw new InvalidOperationException("Missing SQL Server connection string.");
+
+
+//var vectorStorePath = Path.Combine(AppContext.BaseDirectory, "vector-store1.db");
+//var vectorStoreConnectionString = $"Data Source={vectorStorePath}";
+builder.Services.AddSqlServerCollection<string, IngestedChunk>("data-chatapp1-chunks", sqlServerConnectionString);
+builder.Services.AddSqlServerCollection<string, IngestedDocument>("data-chatapp1-documents", sqlServerConnectionString);
 
 
 //var sqlServerConnectionString = builder.Configuration.GetConnectionString("SqlServer")
@@ -68,16 +72,16 @@ app.MapRazorComponents<App>()
 // other sources by implementing IIngestionSource.
 // Important: ensure that any content you ingest is trusted, as it may be reflected back
 // to users or could be a source of prompt injection risk.
-await DataIngestor.IngestDataAsync(
-    app.Services,
-    new PDFDirectorySource(Path.Combine(builder.Environment.WebRootPath, "Data")));
+//await DataIngestor.IngestDataAsync(
+//    app.Services,
+//    new PDFDirectorySource(Path.Combine(builder.Environment.WebRootPath, "Data")));
 
-await DataIngestor.IngestDataAsync(
-    app.Services,
-    new DocDirectorySource(Path.Combine(builder.Environment.WebRootPath, "Data")));
+//await DataIngestor.IngestDataAsync(
+//    app.Services,
+//    new DocDirectorySource(Path.Combine(builder.Environment.WebRootPath, "Data")));
 
 
-await DataIngestor.IngestDataAsync(
-    app.Services,
-    new SlackSource(Path.Combine(builder.Environment.WebRootPath, "Data")));
+//await DataIngestor.IngestDataAsync(
+//    app.Services,
+//    new SlackSource(Path.Combine(builder.Environment.WebRootPath, "Data")));
 app.Run();
